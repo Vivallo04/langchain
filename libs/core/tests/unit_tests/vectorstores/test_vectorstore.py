@@ -178,6 +178,27 @@ def test_default_add_texts(vs_class: type[VectorStore]) -> None:
     ]
 
 
+def test_default_add_texts_raises_on_id_text_length_mismatch() -> None:
+    """The default add_texts delegation should raise, not silently truncate.
+
+    Regression test for a case where ``add_texts`` delegates to
+    ``add_documents`` (i.e. the vectorstore only implements ``add_documents``).
+    Previously a mismatched ``ids``/``texts`` length was zipped together with
+    ``strict=False``, which silently dropped the extra texts instead of
+    raising, matching the existing behavior for mismatched ``metadatas``.
+    """
+    store = CustomAddDocumentsVectorstore()
+    with pytest.raises(ValueError, match="number of ids must match"):
+        store.add_texts(["hello", "world"], ids=["only-one"])
+
+
+async def test_default_aadd_texts_raises_on_id_text_length_mismatch() -> None:
+    """Async counterpart of test_default_add_texts_raises_on_id_text_length_mismatch."""
+    store = CustomAddDocumentsVectorstore()
+    with pytest.raises(ValueError, match="number of ids must match"):
+        await store.aadd_texts(["hello", "world"], ids=["only-one"])
+
+
 @pytest.mark.parametrize(
     "vs_class", [CustomAddTextsVectorstore, CustomAddDocumentsVectorstore]
 )
